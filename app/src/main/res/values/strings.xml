@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TACTA Scorer</string>
-    <string name="camera_hint">Lay the cards flat and fit the whole table in the frame</string>
+    <string name="camera_hint">Fill the frame with the cards and hold the phone straight above them</string>
     <string name="take_photo">Take photo</string>
     <string name="gallery">Gallery</string>
     <string name="retake">Retake</string>
-    <string name="sensitivity">White-dot sensitivity</string>
-    <string name="sensitivity_hint">Slide right if dots are missed, left if glare or the table is being counted</string>
+    <string name="sensitivity">Dot sensitivity</string>
+    <string name="sensitivity_hint">Slide right if dots are missed, left if something that isn\'t a dot is counted</string>
     <string name="panel_handle">Score and settings panel</string>
-    <string name="grouping">Colour grouping</string>
-    <string name="grouping_hint">Slide left if two colours are merged into one group, right if one colour is split into several</string>
     <string name="camera_permission_needed">Camera permission is needed to take a photo. You can still import one from the gallery.</string>
     <string name="camera_error">Could not start the camera</string>
     <string name="capture_error">Could not take the photo</string>
     <string name="load_error">Could not open that image</string>
     <string name="opencv_error">Could not load the image analysis library</string>
-    <string name="no_dots">No scoring dots found. Try brighter, even lighting, or move the sliders.</string>
+    <string name="no_dots">No scoring dots found. Move closer, use even lighting, or move the slider.</string>
 </resources>

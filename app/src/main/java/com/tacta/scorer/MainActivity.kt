@@ -28,6 +28,8 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -53,7 +55,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sidePanel: View
     private lateinit var scoreText: TextView
     private lateinit var sensitivitySeek: SeekBar
-    private lateinit var groupingSeek: SeekBar
     private lateinit var busy: ProgressBar
 
     private val counter = DotCounter(MAX_DIM)
@@ -92,7 +93,6 @@ class MainActivity : AppCompatActivity() {
         sidePanel = findViewById(R.id.sidePanel)
         scoreText = findViewById(R.id.scoreText)
         sensitivitySeek = findViewById(R.id.sensitivitySeek)
-        groupingSeek = findViewById(R.id.groupingSeek)
         busy = findViewById(R.id.busy)
         cameraExecutor = Executors.newSingleThreadExecutor()
 
@@ -100,14 +100,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.galleryButton).setOnClickListener { galleryLauncher.launch("image/*") }
         findViewById<Button>(R.id.retakeButton).setOnClickListener { showCamera() }
 
-        // Re-run the analysis on the same photo when either slider is released.
-        val rerun = object : SeekBar.OnSeekBarChangeListener {
+        // Re-run the analysis on the same photo when the slider is released.
+        sensitivitySeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {}
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) = runAnalysis()
-        }
-        sensitivitySeek.setOnSeekBarChangeListener(rerun)
-        groupingSeek.setOnSeekBarChangeListener(rerun)
+        })
         setUpDrawer()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -143,8 +141,14 @@ class MainActivity : AppCompatActivity() {
                 val preview = Preview.Builder().build().also {
                     it.setSurfaceProvider(previewView.surfaceProvider)
                 }
+                // Dots are tiny, so ask for the largest photo the camera can take.
                 val capture = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                            .build(),
+                    )
                     .build()
                 provider.unbindAll()
                 provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
@@ -320,21 +324,14 @@ class MainActivity : AppCompatActivity() {
         currentPhoto = null
     }
 
-    /** Slider 0..100 -> minimum brightness for "white". Right = lower threshold = more sensitive. */
-    private fun whiteThreshold(): Int = (235 - sensitivitySeek.progress * 1.2).toInt()
-
-    /** Slider 0..100 -> how different two colours may be and still share a group. Right = looser. */
-    private fun groupTolerance(): Double = 8.0 + groupingSeek.progress * 0.3
-
     private fun runAnalysis() {
         val photo = currentPhoto ?: return
-        val threshold = whiteThreshold()
-        val tolerance = groupTolerance()
+        val sensitivity = sensitivitySeek.progress
         analysisJob?.cancel()
         busy.visibility = View.VISIBLE
         analysisJob = lifecycleScope.launch {
             val result = try {
-                withContext(Dispatchers.Default) { counter.analyze(photo, threshold, tolerance) }
+                withContext(Dispatchers.Default) { counter.analyze(photo, sensitivity) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -350,7 +347,7 @@ class MainActivity : AppCompatActivity() {
 
         if (result.groups.isEmpty()) {
             scoreText.text = getString(R.string.no_dots)
-            setDrawerOpen(true, animate = true) // the message and sliders are in the panel
+            setDrawerOpen(true, animate = true) // the message and slider are in the panel
             return
         }
 
@@ -368,7 +365,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
-        const val MAX_DIM = 2000
+        const val MAX_DIM = 2560
         const val PANEL_WIDTH_DP = 280f // must match panelContent's width in activity_main.xml
     }
 }

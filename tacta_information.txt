@@ -1,0 +1,5 @@
+Tacta cards are grouped into six colors:  Orange, Green, Blue, Purple, Pink, Red
+
+Each card has a number of solid white dots near the edge of the card completely surrounded by the card's color.
+The circle/mark in the center of the card is not a scorable dot.
+
